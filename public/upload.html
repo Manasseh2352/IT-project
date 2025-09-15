@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Upload - IT Project</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>File Upload Center</h1>
+            <nav>
+                <a href="index.html">Dashboard</a>
+                <a href="admin.html">Admin</a>
+                <a href="superadmin.html">Superadmin</a>
+                <a href="#" onclick="logout()">Logout</a>
+            </nav>
+        </header>
+
+        <main>
+            <div class="upload-section">
+                <h2>Upload Files</h2>
+                <div class="upload-area">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="fileInput">Select Files:</label>
+                            <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.txt,.jpg,.png,.zip">
+                        </div>
+                        <div class="form-group">
+                            <label for="category">Category:</label>
+                            <select id="category">
+                                <option value="documents">Documents</option>
+                                <option value="images">Images</option>
+                                <option value="archives">Archives</option>
+                                <option value="reports">Reports</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="description">Description:</label>
+                            <textarea id="description" rows="3" placeholder="Enter file description..."></textarea>
+                        </div>
+                        <button type="submit">Upload Files</button>
+                    </form>
+                </div>
+
+                <div class="upload-progress" id="uploadProgress" style="display: none;">
+                    <h3>Upload Progress</h3>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <p id="progressText">Uploading...</p>
+                </div>
+            </div>
+
+            <div class="uploaded-files">
+                <h3>Uploaded Files</h3>
+                <div class="file-filters">
+                    <input type="text" id="searchFiles" placeholder="Search files..." onkeyup="filterFiles()">
+                    <select id="filterCategory" onchange="filterFiles()">
+                        <option value="all">All Categories</option>
+                        <option value="documents">Documents</option>
+                        <option value="images">Images</option>
+                        <option value="archives">Archives</option>
+                        <option value="reports">Reports</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <table id="filesTable">
+                    <thead>
+                        <tr>
+                            <th>File Name</th>
+                            <th>Size</th>
+                            <th>Category</th>
+                            <th>Upload Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>system_report.pdf</td>
+                            <td>2.5 MB</td>
+                            <td>Reports</td>
+                            <td>2023-10-01</td>
+                            <td>
+                                <button onclick="downloadFile('system_report.pdf')">Download</button>
+                                <button onclick="deleteFile('system_report.pdf')">Delete</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>network_diagram.png</td>
+                            <td>1.2 MB</td>
+                            <td>Images</td>
+                            <td>2023-09-28</td>
+                            <td>
+                                <button onclick="downloadFile('network_diagram.png')">Download</button>
+                                <button onclick="deleteFile('network_diagram.png')">Delete</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>backup_config.zip</td>
+                            <td>15.7 MB</td>
+                            <td>Archives</td>
+                            <td>2023-09-25</td>
+                            <td>
+                                <button onclick="downloadFile('backup_config.zip')">Download</button>
+                                <button onclick="deleteFile('backup_config.zip')">Delete</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="file-stats">
+                <h3>File Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <h4>Total Files</h4>
+                        <p id="totalFiles">47</p>
+                    </div>
+                    <div class="stat-item">
+                        <h4>Total Size</h4>
+                        <p id="totalSize">1.2 GB</p>
+                    </div>
+                    <div class="stat-item">
+                        <h4>Files This Month</h4>
+                        <p id="filesThisMonth">12</p>
+                    </div>
+                    <div class="stat-item">
+                        <h4>Storage Used</h4>
+                        <p id="storageUsed">65%</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const files = document.getElementById('fileInput').files;
+            if (files.length === 0) {
+                alert('Please select files to upload');
+                return;
+            }
+
+            const progressDiv = document.getElementById('uploadProgress');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+
+            progressDiv.style.display = 'block';
+
+            // Simulate upload progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 10;
+                progressFill.style.width = progress + '%';
+                progressText.textContent = `Uploading... ${progress}%`;
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    progressText.textContent = 'Upload complete!';
+                    setTimeout(() => {
+                        progressDiv.style.display = 'none';
+                        location.reload();
+                    }, 2000);
+                }
+            }, 200);
+
+            // Here you would make an actual API call to upload files
+            // const formData = new FormData();
+            // for (let file of files) {
+            //     formData.append('files', file);
+            // }
+            // formData.append('category', document.getElementById('category').value);
+            // formData.append('description', document.getElementById('description').value);
+            //
+            // const response = await fetch('/api/upload', {
+            //     method: 'POST',
+            //     body: formData
+            // });
+        });
+
+        function filterFiles() {
+            const searchTerm = document.getElementById('searchFiles').value.toLowerCase();
+            const categoryFilter = document.getElementById('filterCategory').value;
+            const rows = document.querySelectorAll('#filesTable tbody tr');
+
+            rows.forEach(row => {
+                const fileName = row.cells[0].textContent.toLowerCase();
+                const category = row.cells[2].textContent.toLowerCase();
+
+                const matchesSearch = fileName.includes(searchTerm);
+                const matchesCategory = categoryFilter === 'all' || category === categoryFilter;
+
+                row.style.display = matchesSearch && matchesCategory ? '' : 'none';
+            });
+        }
+
+        function downloadFile(fileName) {
+            alert(`Downloading ${fileName}`);
+            // Here you would make an API call to download the file
+        }
+
+        function deleteFile(fileName) {
+            if (confirm(`Are you sure you want to delete ${fileName}?`)) {
+                alert(`Deleting ${fileName}`);
+                // Here you would make an API call to delete the file
+            }
+        }
+
+        async function logout() {
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

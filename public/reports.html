@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - IT Project</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Reports Dashboard</h1>
+            <nav>
+                <a href="index.html">Dashboard</a>
+                <a href="admin.html">Admin</a>
+                <a href="superadmin.html">Superadmin</a>
+                <a href="#" onclick="logout()">Logout</a>
+            </nav>
+        </header>
+
+        <main>
+            <div class="reports-section">
+                <h2>System Reports</h2>
+                <div class="report-cards">
+                    <div class="report-card">
+                        <h3>User Activity Report</h3>
+                        <p>View user login activity and usage statistics</p>
+                        <button onclick="generateUserReport()">Generate Report</button>
+                    </div>
+                    <div class="report-card">
+                        <h3>Payment Report</h3>
+                        <p>Analyze payment transactions and revenue</p>
+                        <button onclick="generatePaymentReport()">Generate Report</button>
+                    </div>
+                    <div class="report-card">
+                        <h3>Server Performance Report</h3>
+                        <p>Monitor server uptime and performance metrics</p>
+                        <button onclick="generateServerReport()">Generate Report</button>
+                    </div>
+                    <div class="report-card">
+                        <h3>Custom Report</h3>
+                        <p>Create custom reports with specific filters</p>
+                        <button onclick="createCustomReport()">Create Report</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="report-output" id="reportOutput">
+                <h3>Report Results</h3>
+                <div id="reportContent">
+                    <p>Select a report to generate results.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function generateUserReport() {
+            try {
+                const response = await fetch('/api/admin/users');
+                const data = await response.json();
+                displayReport('User Activity Report', data.users);
+            } catch (error) {
+                console.error('Error generating user report:', error);
+            }
+        }
+
+        async function generatePaymentReport() {
+            try {
+                const response = await fetch('/api/admin/payments');
+                const data = await response.json();
+                displayReport('Payment Report', data.stats);
+            } catch (error) {
+                console.error('Error generating payment report:', error);
+            }
+        }
+
+        function generateServerReport() {
+            const serverData = {
+                uptime: '99.9%',
+                responseTime: '150ms',
+                activeConnections: 245,
+                totalRequests: 15420
+            };
+            displayReport('Server Performance Report', serverData);
+        }
+
+        function createCustomReport() {
+            const customData = {
+                message: 'Custom report functionality coming soon...'
+            };
+            displayReport('Custom Report', customData);
+        }
+
+        function displayReport(title, data) {
+            const reportContent = document.getElementById('reportContent');
+            reportContent.innerHTML = `
+                <h4>${title}</h4>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+        }
+
+        async function logout() {
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

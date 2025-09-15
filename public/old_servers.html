@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Old Servers - IT Project</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Legacy Server Management</h1>
+            <nav>
+                <a href="index.html">Dashboard</a>
+                <a href="admin.html">Admin</a>
+                <a href="superadmin.html">Superadmin</a>
+                <a href="#" onclick="logout()">Logout</a>
+            </nav>
+        </header>
+
+        <main>
+            <div class="servers-section">
+                <h2>Legacy Servers Inventory</h2>
+                <div class="server-filters">
+                    <input type="text" id="searchServer" placeholder="Search servers..." onkeyup="filterServers()">
+                    <select id="filterStatus" onchange="filterServers()">
+                        <option value="all">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="deprecated">Deprecated</option>
+                        <option value="offline">Offline</option>
+                    </select>
+                    <button onclick="addNewServer()">Add New Server</button>
+                </div>
+
+                <table id="serversTable">
+                    <thead>
+                        <tr>
+                            <th>Server Name</th>
+                            <th>IP Address</th>
+                            <th>OS Version</th>
+                            <th>Last Updated</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>server-old-01</td>
+                            <td>192.168.1.10</td>
+                            <td>Windows Server 2008</td>
+                            <td>2018-05-15</td>
+                            <td><span class="status deprecated">Deprecated</span></td>
+                            <td>
+                                <button onclick="viewServer('server-old-01')">View</button>
+                                <button onclick="updateServer('server-old-01')">Update</button>
+                                <button onclick="decommissionServer('server-old-01')">Decommission</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>server-old-02</td>
+                            <td>192.168.1.11</td>
+                            <td>Ubuntu 14.04</td>
+                            <td>2019-03-22</td>
+                            <td><span class="status offline">Offline</span></td>
+                            <td>
+                                <button onclick="viewServer('server-old-02')">View</button>
+                                <button onclick="updateServer('server-old-02')">Update</button>
+                                <button onclick="decommissionServer('server-old-02')">Decommission</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>server-old-03</td>
+                            <td>192.168.1.12</td>
+                            <td>CentOS 6</td>
+                            <td>2020-01-10</td>
+                            <td><span class="status active">Active</span></td>
+                            <td>
+                                <button onclick="viewServer('server-old-03')">View</button>
+                                <button onclick="updateServer('server-old-03')">Update</button>
+                                <button onclick="decommissionServer('server-old-03')">Decommission</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="server-details" id="serverDetails" style="display: none;">
+                <h3>Server Details</h3>
+                <div id="serverInfo">
+                    <p>Select a server to view details.</p>
+                </div>
+            </div>
+
+            <div class="migration-plan">
+                <h3>Migration Plan</h3>
+                <div class="migration-steps">
+                    <div class="step">
+                        <h4>Step 1: Assessment</h4>
+                        <p>Evaluate current server configurations and dependencies</p>
+                    </div>
+                    <div class="step">
+                        <h4>Step 2: Data Migration</h4>
+                        <p>Transfer data to new infrastructure</p>
+                    </div>
+                    <div class="step">
+                        <h4>Step 3: Application Migration</h4>
+                        <p>Migrate applications and services</p>
+                    </div>
+                    <div class="step">
+                        <h4>Step 4: Testing</h4>
+                        <p>Test migrated systems and validate functionality</p>
+                    </div>
+                    <div class="step">
+                        <h4>Step 5: Decommission</h4>
+                        <p>Safely decommission old servers</p>
+                    </div>
+                </div>
+                <button onclick="startMigration()">Start Migration Process</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function filterServers() {
+            const searchTerm = document.getElementById('searchServer').value.toLowerCase();
+            const statusFilter = document.getElementById('filterStatus').value;
+            const rows = document.querySelectorAll('#serversTable tbody tr');
+
+            rows.forEach(row => {
+                const serverName = row.cells[0].textContent.toLowerCase();
+                const status = row.cells[4].textContent.toLowerCase();
+
+                const matchesSearch = serverName.includes(searchTerm);
+                const matchesStatus = statusFilter === 'all' || status.includes(statusFilter);
+
+                row.style.display = matchesSearch && matchesStatus ? '' : 'none';
+            });
+        }
+
+        function viewServer(serverName) {
+            const serverInfo = document.getElementById('serverInfo');
+            serverInfo.innerHTML = `
+                <h4>${serverName}</h4>
+                <p><strong>IP Address:</strong> 192.168.1.10</p>
+                <p><strong>OS:</strong> Windows Server 2008</p>
+                <p><strong>CPU:</strong> Intel Xeon 2.4GHz</p>
+                <p><strong>RAM:</strong> 8GB</p>
+                <p><strong>Storage:</strong> 500GB HDD</p>
+                <p><strong>Last Backup:</strong> 2023-09-15</p>
+                <p><strong>Security Patches:</strong> Outdated</p>
+            `;
+            document.getElementById('serverDetails').style.display = 'block';
+        }
+
+        function updateServer(serverName) {
+            alert(`Updating server: ${serverName}`);
+            // Here you would make an API call to update the server
+        }
+
+        function decommissionServer(serverName) {
+            if (confirm(`Are you sure you want to decommission ${serverName}?`)) {
+                alert(`Decommissioning server: ${serverName}`);
+                // Here you would make an API call to decommission the server
+            }
+        }
+
+        function addNewServer() {
+            alert('Add new server functionality coming soon...');
+        }
+
+        function startMigration() {
+            alert('Migration process started. This may take several hours.');
+            // Here you would make an API call to start the migration
+        }
+
+        async function logout() {
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

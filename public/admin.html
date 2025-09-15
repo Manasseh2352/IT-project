@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Fixed</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    
+    <div class="container">
+        <header class="navbar">
+            <h1>Admin Panel</h1>
+            <nav>
+                <ul>
+                    <li><a href="index.html">Dashboard</a></li>
+                    <li><a href="admin.html">Admin</a></li>
+                    <li><a href="superadmin.html" id="superadminNavLink" style="display: none;">SuperAdmin</a></li>
+                    <li><a href="#" onclick="logout()">Logout</a></li>
+                </ul>
+                
+                
+                
+            </nav>
+        </header>
+
+        <main>
+            <div class="admin-content">
+                <h2>Admin Dashboard</h2>
+                <div id="adminUserInfo">
+                    <p>Loading admin information...</p>
+                </div>
+
+                <div class="admin-cards">
+                    <div class="card user-management-card">
+                        <h3>User Management</h3>
+                        <p>View and manage users</p>
+                        <button onclick="loadUsers()">Refresh Users</button>
+                        <div id="userList" class="user-list-container">
+                            <p>Loading users...</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>Payment Statistics</h3>
+                        <p>View payment analytics</p>
+                        <button onclick="loadPaymentStats()">View Stats</button>
+                        <div id="paymentStats" class="stats-container">
+                            <p>Loading payment statistics...</p>
+                        </div>
+                    </div>
+                </div>
+
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let userData = []; // Store user data to prevent clearing on errors
+
+        async function loadAdminData() {
+            try {
+                const response = await fetch('/api/user');
+                const data = await response.json();
+
+                if (response.ok) {
+                    const user = data.user;
+                    document.getElementById('adminUserInfo').innerHTML = `
+                        <p><strong>Username:</strong> ${user.username}</p>
+                        <p><strong>Email:</strong> ${user.email}</p>
+                        <p><strong>Role:</strong> ${user.role}</p>
+                    `;
+
+                    // Only show SuperAdmin link if user is superadmin
+                    if (user.role === 'superadmin') {
+                        document.getElementById('superadminNavLink').style.display = 'inline';
+                    } else {
+                        // Ensure SuperAdmin link is hidden for non-superadmin users
+                        document.getElementById('superadminNavLink').style.display = 'none';
+                    }
+
+                    // Load users and payment stats
+                    await loadUsers();
+                    await loadPaymentStats();
+                } else {
+                    window.location.href = 'login.html';
+                }
+            } catch (error) {
+                console.error('Error loading admin data:', error);
+                window.location.href = 'login.html';
+            }
+        }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/admin/users');
+                const data = await response.json();
+
+                if (response.ok && data.users) {
+                    userData = data.users; // Store the data
+
+                    const userListHtml = `
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Created</th>
+                                </tr>
+                            </thead>
+                    <tbody>
+                        ${data.users.map(user => `
+                            <tr>
+                                <td>${user.id}</td>
+                                <td>${user.username}</td>
+                                <td>${user.email}</td>
+                                <td>${user.role}</td>
+                                <td>${new Date(user.created_at).toLocaleDateString()}</td>
+                                <td><button onclick="deleteUser(${user.id})">Delete</button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                        </table>
+                    `;
+
+                    document.getElementById('userList').innerHTML = userListHtml;
+                } else {
+                    // If there's an error, keep the existing data displayed
+                    if (userData.length > 0) {
+                        console.log('Keeping existing user data displayed due to API error');
+                        showNotification('Error refreshing users. Keeping existing data.', 'warning');
+                    } else {
+                        document.getElementById('userList').innerHTML = '<p>Error loading users. Please try again.</p>';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+                // Keep existing data displayed on error
+                if (userData.length > 0) {
+                    console.log('Keeping existing user data displayed due to network error');
+                    showNotification('Network error. Keeping existing data.', 'warning');
+                } else {
+                    document.getElementById('userList').innerHTML = '<p>Error loading users. Please check your connection.</p>';
+                }
+            }
+        }
+
+        async function loadPaymentStats() {
+            try {
+                const response = await fetch('/api/admin/payments');
+                const data = await response.json();
+
+                if (response.ok && data.stats) {
+                    const statsHtml = `
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <h4>Total Users</h4>
+                                <p>${data.stats.totalUsers || 0}</p>
+                            </div>
+                            <div class="stat-item">
+                                <h4>Total Payments</h4>
+                                <p>${data.stats.totalPayments || 0}</p>
+                            </div>
+                            <div class="stat-item">
+                                <h4>Completed</h4>
+                                <p>${data.stats.completedPayments || 0}</p>
+                            </div>
+                            <div class="stat-item">
+                                <h4>Pending</h4>
+                                <p>${data.stats.pendingPayments || 0}</p>
+                            </div>
+                        </div>
+                    `;
+
+                    document.getElementById('paymentStats').innerHTML = statsHtml;
+                } else {
+                    document.getElementById('paymentStats').innerHTML = '<p>Error loading payment statistics.</p>';
+                }
+            } catch (error) {
+                console.error('Error loading payment stats:', error);
+                document.getElementById('paymentStats').innerHTML = '<p>Error loading payment statistics. Please check your connection.</p>';
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            // Simple notification system
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px;
+                background: ${type === 'warning' ? '#ffc107' : '#007bff'};
+                color: white;
+                border-radius: 5px;
+                z-index: 1000;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        async function logout() {
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+
+        // Load admin data on page load
+        window.onload = loadAdminData;
+
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user?')) return;
+            try {
+                const response = await fetch(`/api/admin/users/${userId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    alert('User deleted successfully');
+                    loadUsers();
+                } else {
+                    alert('Failed to delete user: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                alert('Error deleting user');
+            }
+        }
+    </script>
+
+    <style>
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #dee2e6;
+        }
+
+        .stat-item h4 {
+            margin: 0 0 10px 0;
+            color: #495057;
+        }
+
+        .stat-item p {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+            margin: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+
+        .user-management-card {
+            min-height: 400px;
+        }
+
+        .user-list-container {
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .stats-container {
+            margin-top: 15px;
+        }
+
+        .user-list-section, .payment-stats-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSL VPN - IT Project</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>SSL VPN Management</h1>
+            <nav>
+                <a href="index.html">Dashboard</a>
+                <a href="admin.html">Admin</a>
+                <a href="superadmin.html">Superadmin</a>
+                <a href="#" onclick="logout()">Logout</a>
+            </nav>
+        </header>
+
+        <main>
+            <div class="vpn-section">
+                <h2>SSL VPN Configuration</h2>
+                <div class="vpn-controls">
+                    <div class="control-group">
+                        <label for="vpnServer">VPN Server:</label>
+                        <select id="vpnServer">
+                            <option value="server1">Server 1 (US East)</option>
+                            <option value="server2">Server 2 (EU West)</option>
+                            <option value="server3">Server 3 (Asia Pacific)</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="vpnProtocol">Protocol:</label>
+                        <select id="vpnProtocol">
+                            <option value="openvpn">OpenVPN</option>
+                            <option value="wireguard">WireGuard</option>
+                            <option value="ikev2">IKEv2</option>
+                        </select>
+                    </div>
+                    <button onclick="configureVPN()">Configure VPN</button>
+                </div>
+            </div>
+
+            <div class="vpn-status">
+                <h3>VPN Status</h3>
+                <div id="vpnStatus">
+                    <p>VPN is currently disconnected.</p>
+                </div>
+            </div>
+
+            <div class="vpn-clients">
+                <h3>Connected Clients</h3>
+                <table id="clientsTable">
+                    <thead>
+                        <tr>
+                            <th>Client ID</th>
+                            <th>IP Address</th>
+                            <th>Connected Since</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>client_001</td>
+                            <td>192.168.1.100</td>
+                            <td>2023-10-01 10:30:00</td>
+                            <td><span class="status active">Active</span></td>
+                            <td><button onclick="disconnectClient('client_001')">Disconnect</button></td>
+                        </tr>
+                        <tr>
+                            <td>client_002</td>
+                            <td>192.168.1.101</td>
+                            <td>2023-10-01 11:15:00</td>
+                            <td><span class="status active">Active</span></td>
+                            <td><button onclick="disconnectClient('client_002')">Disconnect</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="vpn-logs">
+                <h3>VPN Logs</h3>
+                <div id="vpnLogs">
+                    <p>Loading logs...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function configureVPN() {
+            const server = document.getElementById('vpnServer').value;
+            const protocol = document.getElementById('vpnProtocol').value;
+
+            alert(`Configuring VPN with ${protocol} on ${server}`);
+            // Here you would make an API call to configure the VPN
+        }
+
+        function disconnectClient(clientId) {
+            alert(`Disconnecting client: ${clientId}`);
+            // Here you would make an API call to disconnect the client
+        }
+
+        async function loadVPNLogs() {
+            // Simulate loading VPN logs
+            const logs = [
+                '[2023-10-01 10:30:00] Client client_001 connected',
+                '[2023-10-01 11:15:00] Client client_002 connected',
+                '[2023-10-01 12:00:00] VPN server restarted',
+                '[2023-10-01 12:30:00] Configuration updated'
+            ];
+
+            const logsContainer = document.getElementById('vpnLogs');
+            logsContainer.innerHTML = logs.map(log => `<p>${log}</p>`).join('');
+        }
+
+        async function logout() {
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+
+        // Load VPN logs on page load
+        window.onload = loadVPNLogs;
+    </script>
+</body>
+</html>

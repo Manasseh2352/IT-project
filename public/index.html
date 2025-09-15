@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced AJAX Application</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/css/ajax-styles.css">
+    <script src="/js/ajax.js"></script>
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <h2 class="logo">My App <span class="real-time-indicator" id="connectionStatus" title="Real-time connection active"></span></h2>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/register.html">Register</a></li>
+                <li><a href="/login.html">Login</a></li>
+                <li><a href="/profile.html" id="profileLink" style="display: none;">Profile</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section id="dashboard" style="display: none;">
+        <div class="card">
+           <div class="usercard">
+            <img id="userAvatar" src="" alt="User Avatar">
+             <h1 id="userName">User Name</h1>
+             <p id="userEmail">user@example.com</p>
+             <p id="userRole">Role: User</p>
+             <button id="logoutBtn" class="bnt">Logout</button>
+           </div>
+        </div>
+
+        <div class="card">
+            <h2>Payment Options</h2>
+            <div class="auto-refresh-controls">
+                <div class="auto-refresh-toggle">
+                    <input type="checkbox" id="autoRefreshToggle" checked>
+                    <label for="autoRefreshToggle">Auto-refresh payment history</label>
+                </div>
+                <button id="refreshBtn" class="bnt">Refresh Now</button>
+            </div>
+            <form class="ajax-form" id="paymentForm">
+                <input type="number" id="amount" placeholder="Amount (NGN)" min="100" required />
+                <button type="submit" id="payBtn" class="bnt">Make Payment</button>
+            </form>
+            <div id="paymentMessage"></div>
+        </div>
+
+        <div class="card">
+            <h2>Payment History <span class="real-time-indicator" id="historyStatus"></span></h2>
+            <div id="paymentHistory" class="ajax-table-container">
+                <div class="loading-spinner"></div> Loading payment history...
+            </div>
+        </div>
+    </section>
+
+    <section id="loginPrompt">
+        <div class="card">
+            <h1>Welcome to My Enhanced AJAX App</h1>
+            <p>Please <a href="/login.html">login</a> or <a href="/register.html">register</a> to access your dashboard.</p>
+            <!-- <div class="ajax-demo">
+                <h3>AJAX Features Demo:</h3>
+                <ul>
+                    <li>✅ Real-time content updates</li>
+                    <li>✅ Dynamic form submissions</li>
+                    <li>✅ Loading states and animations</li>
+                    <li>✅ Error handling and notifications</li>
+                    <li>✅ Auto-refresh functionality</li>
+                </ul>
+            </div> -->
+        </div>
+    </section>
+
+    <script>
+        let autoRefreshId = null;
+        let isLoggedIn = false;
+
+        // Enhanced login status check with AJAX
+        async function checkLoginStatus() {
+            try {
+                const { data } = await ajax.get('/api/user', {
+                    showLoading: true,
+                    successHandler: (data) => {
+                        ajax.showNotification('Welcome back!', 'success');
+                    },
+                    errorHandler: (error) => {
+                        if (error.message.includes('401')) {
+                            // User not authenticated, this is expected
+                            return;
+                        }
+                        ajax.showNotification('Error checking login status', 'error');
+                    }
+                });
+
+                if (data && data.user) {
+                    displayDashboard(data.user);
+                    isLoggedIn = true;
+                } else {
+                    displayLoginPrompt();
+                    isLoggedIn = false;
+                }
+            } catch (error) {
+                displayLoginPrompt();
+                isLoggedIn = false;
+            }
+        }
+
+        // Enhanced dashboard display with AJAX features
+        function displayDashboard(user) {
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('loginPrompt').style.display = 'none';
+
+            // Update user info with animation
+            ajax.updateElement('#userName', user.username, { animation: true });
+            ajax.updateElement('#userEmail', user.email, { animation: true });
+            ajax.updateElement('#userRole', `Role: ${user.role}`, { animation: true });
+
+            // Update profile image
+            const avatarImg = document.getElementById('userAvatar');
+            if (user.profile_image) {
+                avatarImg.src = user.profile_image;
+            } else {
+                avatarImg.src = '/images/default-avatar.png';
+            }
+
+            // Add phone number if available
+            const userCard = document.querySelector('.usercard');
+            let phoneElement = userCard.querySelector('.user-phone');
+            if (user.phone) {
+                if (!phoneElement) {
+                    phoneElement = document.createElement('p');
+                    phoneElement.className = 'user-phone';
+                    userCard.insertBefore(phoneElement, userCard.querySelector('button'));
+                }
+                phoneElement.textContent = `Phone: ${user.phone}`;
+            } else if (phoneElement) {
+                phoneElement.remove();
+            }
+
+            // Update navbar based on user role
+            const navUl = document.querySelector('.navbar ul');
+            let navLinks = `<li><a href="/">Home</a></li>`;
+
+            // Show profile link for logged in users
+            navLinks += `<li><a href="/profile.html">Profile</a></li>`;
+
+            if (user.role === 'admin' || user.role === 'superadmin') {
+                navLinks += `<li><a href="/admin">Admin Panel</a></li>`;
+            }
+
+            if (user.role === 'superadmin') {
+                navLinks += `<li><a href="/superadmin">SuperAdmin Panel</a></li>`;
+            }
+
+            navLinks += `<li><a href="#" id="logoutLink">Logout</a></li>`;
+            navUl.innerHTML = navLinks;
+
+            // Set up event listeners
+            document.getElementById('logoutLink').addEventListener('click', logout);
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+            document.getElementById('paymentForm').addEventListener('submit', handlePaymentSubmit);
+            document.getElementById('refreshBtn').addEventListener('click', () => loadPaymentHistory(true));
+            document.getElementById('autoRefreshToggle').addEventListener('change', toggleAutoRefresh);
+
+            // Load initial data
+            loadPaymentHistory();
+
+            // Start auto-refresh
+            startAutoRefresh();
+        }
+
+        function displayLoginPrompt() {
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('loginPrompt').style.display = 'block';
+        }
+
+        // Enhanced logout with AJAX
+        async function logout() {
+            try {
+                await ajax.post('/api/logout', {}, {
+                    showLoading: true,
+                    successHandler: () => {
+                        ajax.showNotification('Logged out successfully', 'success');
+                        localStorage.removeItem('token');
+                        stopAutoRefresh();
+                        location.reload();
+                    }
+                });
+            } catch (error) {
+                ajax.showNotification('Error logging out', 'error');
+                console.error('Logout error:', error);
+            }
+        }
+
+        // Enhanced payment submission with AJAX
+        async function handlePaymentSubmit(event) {
+            event.preventDefault();
+
+            const amount = document.getElementById('amount').value;
+            if (!amount || amount < 100) {
+                ajax.showNotification('Please enter a valid amount (minimum 100 NGN)', 'warning');
+                return;
+            }
+
+            const form = document.getElementById('paymentForm');
+            const submitBtn = document.getElementById('payBtn');
+            const originalText = submitBtn.textContent;
+
+            // Show loading state
+            form.classList.add('submitting');
+            submitBtn.classList.add('btn-loading');
+            submitBtn.textContent = 'Processing...';
+
+            try {
+                const { data } = await ajax.post('/api/pay/initiate', { amount }, {
+                    showLoading: false, // We handle loading manually
+                    successHandler: (data) => {
+                        if (data.paymentUrl) {
+                            ajax.showNotification('Payment initialized! Redirecting...', 'success');
+                            // In a real app, you'd redirect to Paystack
+                            setTimeout(() => {
+                                window.open(data.paymentUrl, '_blank');
+                            }, 1000);
+                        }
+                    }
+                });
+
+                // Reset form
+                document.getElementById('amount').value = '';
+                ajax.updateElement('#paymentMessage',
+                    '<div class="ajax-success">Payment request sent successfully!</div>');
+
+            } catch (error) {
+                ajax.updateElement('#paymentMessage',
+                    '<div class="ajax-error">Payment failed. Please try again.</div>');
+            } finally {
+                // Reset loading state
+                form.classList.remove('submitting');
+                submitBtn.classList.remove('btn-loading');
+                submitBtn.textContent = originalText;
+            }
+        }
+
+        // Enhanced payment history loading with AJAX
+        async function loadPaymentHistory(forceRefresh = false) {
+            const historyDiv = document.getElementById('paymentHistory');
+
+            try {
+                const { data } = await ajax.get('/api/payments', {
+                    showLoading: !forceRefresh,
+                    successHandler: (data) => {
+                        updateHistoryStatus(true);
+                    }
+                });
+
+                if (!data.payments || data.payments.length === 0) {
+                    ajax.updateElement('#paymentHistory',
+                        '<div class="ajax-table"><div class="loading-row"><td>No payment history found.</td></div></div>',
+                        { animation: true });
+                } else {
+                    const tableHTML = `
+                        <table class="ajax-table fade-in">
+                            <thead>
+                                <tr>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                    <th>Reference</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.payments.map(payment => `
+                                    <tr class="slide-up">
+                                        <td>₦${payment.amount}</td>
+                                        <td>
+                                            <span class="status-${payment.status}">
+                                                ${payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+                                            </span>
+                                        </td>
+                                        <td>${new Date(payment.created_at).toLocaleDateString()}</td>
+                                        <td>${payment.paystack_ref || 'N/A'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                    ajax.updateElement('#paymentHistory', tableHTML, { animation: true });
+                }
+            } catch (error) {
+                ajax.updateElement('#paymentHistory',
+                    '<div class="ajax-error">Error loading payment history. <button onclick="loadPaymentHistory(true)">Retry</button></div>',
+                    { animation: true });
+                updateHistoryStatus(false);
+            }
+        }
+
+        // Auto-refresh functionality
+        function startAutoRefresh() {
+            if (autoRefreshId) {
+                ajax.stopAutoRefresh(autoRefreshId);
+            }
+
+            if (document.getElementById('autoRefreshToggle').checked) {
+                autoRefreshId = ajax.startAutoRefresh('/api/payments', '#paymentHistory', 30000, {
+                    successHandler: () => updateHistoryStatus(true),
+                    errorHandler: () => updateHistoryStatus(false)
+                });
+            }
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshId) {
+                ajax.stopAutoRefresh(autoRefreshId);
+                autoRefreshId = null;
+            }
+        }
+
+        function toggleAutoRefresh(event) {
+            if (event.target.checked) {
+                startAutoRefresh();
+                ajax.showNotification('Auto-refresh enabled', 'info');
+            } else {
+                stopAutoRefresh();
+                ajax.showNotification('Auto-refresh disabled', 'info');
+            }
+        }
+
+        function updateHistoryStatus(isActive) {
+            const statusIndicator = document.getElementById('historyStatus');
+            if (isActive) {
+                statusIndicator.style.display = 'inline-block';
+                statusIndicator.title = 'Real-time updates active';
+            } else {
+                statusIndicator.style.display = 'none';
+            }
+        }
+
+        // Connection status monitoring
+        function updateConnectionStatus() {
+            const statusIndicator = document.getElementById('connectionStatus');
+            if (navigator.onLine) {
+                statusIndicator.style.display = 'inline-block';
+                statusIndicator.title = 'Online - Real-time updates active';
+            } else {
+                statusIndicator.style.display = 'none';
+                ajax.showNotification('You are offline. Some features may not work.', 'warning');
+            }
+        }
+
+        // Event listeners
+        window.addEventListener('online', updateConnectionStatus);
+        window.addEventListener('offline', updateConnectionStatus);
+        window.addEventListener('beforeunload', () => {
+            stopAutoRefresh();
+        });
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', () => {
+            updateConnectionStatus();
+            checkLoginStatus();
+        });
+    </script>
+</body>
+</html>
